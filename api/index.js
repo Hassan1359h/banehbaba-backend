@@ -167,6 +167,14 @@ module.exports = async (req, res) => {
   const id = parts[1];
 
   try {
+    if (resource === 'health') {
+      return sendJSON(res, 200, {
+        success: true,
+        message: 'Banehbaba API is running',
+        server: 'online'
+      });
+    }
+
     const { db } = await connectToDatabase();
 
     // ============================================
