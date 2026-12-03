@@ -43,6 +43,10 @@ jobs:
             fi
             sleep 2
           done
-
           cat server.log
           exit 1
+
+      - name: Test MongoDB connection
+        run: node scripts/check-db.js
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
