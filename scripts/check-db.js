@@ -22,6 +22,13 @@ async function checkDatabase() {
     console.log('MongoDB connection successful');
   } catch (error) {
     console.error('MongoDB connection failed');
+    console.error('Error type:', error.name);
+    console.error('Error code:', error.code || 'not provided');
+
+    const safeMessage = String(error.message || '')
+      .replace(/mongodb(?:\+srv)?:\/\/[^\s"'<>]+/gi, '[HIDDEN]');
+
+    console.error('Details:', safeMessage);
     process.exitCode = 1;
   } finally {
     await client.close();
@@ -29,4 +36,3 @@ async function checkDatabase() {
 }
 
 checkDatabase();
-
