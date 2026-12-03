@@ -9,25 +9,55 @@ const jwt = require('jsonwebtoken');
 // ============================================
 // 🔗 اتصال به MongoDB
 // ============================================
+
 let cachedClient = null;
 let cachedDb = null;
+let connectionPromise = null;
 
 async function connectToDatabase() {
   if (cachedClient && cachedDb) {
     return { client: cachedClient, db: cachedDb };
   }
 
-  const uri = process.env.MONGODB_URI;
-  if (!uri) throw new Error('MONGODB_URI تعریف نشده');
+  if (!connectionPromise) {
+    const uri = process.env.MONGODB_URI;
 
-  const client = await MongoClient.connect(uri);
-  const db = client.db('banehbaba');
+    if (!uri) {
+      throw new Error('MONGODB_URI تعریف نشده');
+    }
 
-  cachedClient = client;
-  cachedDb = db;
+    const client = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 7000,
+      connectTimeoutMS: 7000,
+      maxPoolSize: 10,
+      minPoolSize: 0,
+      maxIdleTimeMS: 60000
+    });
 
-  return { client, db };
+    connectionPromise = client.connect()
+      .then(() => {
+        cachedClient = client;
+        cachedDb = client.db('banehbaba');
+
+        return {
+          client: cachedClient,
+          db: cachedDb
+        };
+      })
+      .catch(async (error) => {
+        connectionPromise = null;
+        cachedClient = null;
+        cachedDb = null;
+
+        await client.close().catch(() => {});
+
+        throw error;
+      });
+  }
+
+  return connectionPromise;
 }
+
 
 // ============================================
 // 🔐 احراز هویت
